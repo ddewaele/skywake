@@ -1,3 +1,6 @@
+// TV remotes often move a browser cursor without sending arrow keys.
+const tvOverride=new URLSearchParams(location.search).get('tv')
+const tvMode=tvOverride==='1'||(tvOverride!=='0'&&/\b(?:smart[- ]?tv|hbbtv|netcast|web0s|android tv|tv safari)\b/i.test(navigator.userAgent))
 let $=id=>document.getElementById(id),ctx=$('c').getContext('2d'),{sin,cos,abs,min,max,floor,random}=Math
 let w,h,H,X,t=0,d=0,x=0,v=0,m='intro',hp,fuel,points,objects=[],sparks=[],shots=[],next,lock=0,flash=0,keys={},touch=null,high=0,toast=0
 try{high=Number(localStorage.skywake)||0}catch{}
@@ -120,7 +123,7 @@ hostile=hostile.filter(b=>!b.dead&&b.y<550&&b.time<4)
 }
 
 function size(){h=540;w=h*innerWidth/innerHeight;H=270;X=w/2
-const canvas=$('c'),ratio=min(max(1,window.devicePixelRatio||1),Math.sqrt(4000000/(innerWidth*innerHeight)))
+const canvas=$('c'),ratio=tvMode?min(1,1280/innerWidth,720/innerHeight):min(max(1,window.devicePixelRatio||1),Math.sqrt(4000000/(innerWidth*innerHeight)))
 canvas.width=Math.round(innerWidth*ratio);canvas.height=Math.round(innerHeight*ratio)
 ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);cacheSky();frozen=false}
 let backdrop=document.createElement('canvas')
@@ -379,12 +382,13 @@ ctx.beginPath();ctx.moveTo(X+side*w,H);ctx.lineTo(X,H)
 for(let [a,r,y,noise] of rows)ctx.lineTo(a+side*r*(n+(n>1.1?noise:0)),y)
 ctx.lineTo(X+side*w*2,h);ctx.fillStyle=color;ctx.fill()
 }}
-for(let i=0;i<250;i++){
+for(let i=0;i<(tvMode?60:250);i++){
 let j=(rng(i)*270+d*24)%270,[a,r]=rows[floor(j/2)]
 let off=(rng(i+941)-.5)*1.84
 rect(a+r*off,H+j,r*.09*rng(i+135),1,abs(off)<.32?c[8]+'8c':c[14]+'80')
 }
 for(let i=floor(d*6)+65;i>=floor(d*6)-9;i--){
+if(tvMode&&i%3===0)continue
 let u=i/6-d,[a,b,l]=project(u)
 for(let side of [-1,1]){
 let id=i+side*387, s=rng(id),z=a+side*l*(1.55+s*1.42)
@@ -581,7 +585,7 @@ lock=1.6;flash=.28;hp--;note(144,.5,.5,'sawtooth',20);burst(X+x*.42*min(214,w*.3
 if(hp<=0)return end('AIRCRAFT LOST')
 leaking=true;notify('FUEL LEAK · COLLECT A CYAN CELL')
 }
-function burst(a,b,color){for(let i=0;i<36;i++)sparks.push({a,b,color,dx:random()*360-180,dy:random()*320-210,life:random()*.6})}
+function burst(a,b,color){for(let i=0;i<(tvMode?12:36);i++)sparks.push({a,b,color,dx:random()*360-180,dy:random()*320-210,life:random()*.6})}
 function update(dt){
 let speed=(1.55+stage*.23)*throttleStep(dt),step=speed*dt;reload=max(0,reload-dt)
 lock-=dt;flash-=dt;toast-=dt
@@ -639,7 +643,7 @@ ctx.drawImage(backdrop,0,0,w,h)
 for(let i=0;i<32;i++){ctx.globalAlpha=.5+.5*sin(t*3+i);rect(rng(i)*w,rng(i+563)*130,1,1,'white')}
 ctx.globalAlpha=1;river()}
 if(m=='play'){
-flightStatus();slipstream()
+flightStatus();if(!tvMode)slipstream()
 for(let o of [...objects].reverse()){
 if(o.z-d>=12)continue
 let [a,b]=targetPosition(o),scale=objectWidth(o)*(o.cell?.54/54:1/88)
@@ -742,7 +746,7 @@ for(const event of ['gesturestart','gesturechange']){
 }
 let anchor,originY,steeringId=null,triggerId=null
 const touchDevice=matchMedia('(any-pointer: coarse)').matches||navigator.maxTouchPoints>0
-if(touchDevice)document.body.classList.add('touch-play')
+if(!tvMode&&touchDevice)document.body.classList.add('touch-play')
 function clearPointers(){
   steeringId=triggerId=touch=null
   gesture=0
@@ -752,12 +756,25 @@ function focusFlight(){
   if(!document.body.classList.contains('touch-play'))canvas.focus({preventScroll:true})
 }
 document.addEventListener('pointerdown',e=>{
-  if(e.pointerType==='touch'||e.pointerType==='pen')document.body.classList.add('touch-play')
+  if(!tvMode&&(e.pointerType==='touch'||e.pointerType==='pen'))document.body.classList.add('touch-play')
   if(e.target.closest('input'))return
   if(document.activeElement?.id==='pilot')document.activeElement.blur()
   if(e.target.closest('button')&&document.body.classList.contains('touch-play'))e.preventDefault()
 },true)
+if(tvMode){
+  $('guide').textContent='TV MODE · MOVE POINTER TO STEER · AUTO FIRE'
+  canvas.style.cursor='default'
+  // Map the middle half of the screen to the safe width of the river.
+  function steerTV(e){
+    if(m!=='play')return
+    touch=max(-.87,min(.87,(e.clientX/innerWidth-.5)*3.48))
+  }
+  canvas.addEventListener('mousemove',steerTV)
+  canvas.addEventListener('pointermove',steerTV)
+  canvas.addEventListener('click',steerTV)
+}
 canvas.onpointerdown=e=>{
+  if(tvMode)return steerTV(e)
   if(m!=='play'||e.button!==0||steeringId!==null)return
   e.preventDefault()
   if(e.pointerType==='mouse'&&!document.body.classList.contains('touch-play'))fire()
@@ -793,10 +810,12 @@ function frame(now){
 let dt=min(.1,(now-last)/1000);last=now
 if((m=='paused'||m=='upgrade')&&frozen){requestAnimationFrame(frame);return}
 frozen=m=='paused'||m=='upgrade';t+=dt
-if(m=='play'){for(let i=0;i<3&&m=='play';i++)update(dt/3)}
+if(m=='play'){
+if(tvMode&&t-fireTime>=.22)fire()
+for(let i=0;i<3&&m=='play';i++)update(dt/3)}
 else if(m=='intro'){d+=dt*.15;x=-center(d)*.25}
 draw(dt);requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 
 modeSwitch.onclick=()=>toggleGraphics()
-try{if(localStorage.skywakeGraphics==='realistic')toggleGraphics(true)}catch{}
+try{if(!tvMode&&localStorage.skywakeGraphics==='realistic')toggleGraphics(true)}catch{}
