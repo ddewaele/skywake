@@ -1,5 +1,7 @@
 # Skywake
 
+**[Play Skywake in your browser](https://ddewaele.github.io/skywake/)**
+
 ![Skywake title screen showing a jet above a winding river at sunset](docs/screenshots/title.jpg)
 
 **Five valleys. Three weapons. One leaking fuel tank, if you get hit.**
