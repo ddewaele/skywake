@@ -726,6 +726,20 @@ keys[code]=true
 window.addEventListener('keyup',e=>{keys[control(e)]=false},true)
 // Keep the steering finger independent of the trigger and weapon selector.
 const canvas=$('c'),trigger=$('trigger')
+// These surfaces act on pointerdown. Suppress the browser's separate
+// tap/zoom recognizer without delaying or debouncing any shots.
+function suppressPlayGesture(e){
+  if(m==='play'&&e.cancelable)e.preventDefault()
+}
+for(const surface of [trigger,canvas]){
+  for(const event of ['touchstart','touchend','dblclick']){
+    surface.addEventListener(event,suppressPlayGesture,{passive:false})
+  }
+}
+// WebKit can start a page gesture with one thumb on each surface.
+for(const event of ['gesturestart','gesturechange']){
+  document.addEventListener(event,suppressPlayGesture,{passive:false,capture:true})
+}
 let anchor,originY,steeringId=null,triggerId=null
 const touchDevice=matchMedia('(any-pointer: coarse)').matches||navigator.maxTouchPoints>0
 if(touchDevice)document.body.classList.add('touch-play')

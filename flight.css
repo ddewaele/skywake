@@ -30,7 +30,10 @@ button,#c{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;tou
 #panel h2:focus{outline:none}
 .touch-play{--rim:max(16px,env(safe-area-inset-right));--base:max(18px,env(safe-area-inset-bottom));--diameter:clamp(74px,20vmin,104px)}
 .touch-play #trigger{display:flex;position:absolute;pointer-events:auto;right:var(--rim);bottom:var(--base);height:var(--diameter);width:var(--diameter);border-radius:50%;border:2px solid #fff3ae;background:radial-gradient(circle at 50% 30%,#ff9354ed,#df3540ed 68%);color:white;flex-direction:column;align-items:center;justify-content:center;gap:3px;letter-spacing:1.6px;font-size:13px;box-shadow:0 3px 0 #661832,0 0 0 5px #0f092672,inset 0 0 12px #fff5}
-.touch-play #trigger.pressed{transform:scale(.92);background:#ffd04f;color:#3c1235}
+/* The hit area must stay fixed even when tapping the very edge. */
+#trigger,#trigger *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#trigger *{pointer-events:none}
+.touch-play #trigger.pressed{box-shadow:inset 0 3px 12px #9e382e99,0 0 0 5px #0f092672;background:#ffd04f;color:#3c1235}
 .touch-play #switch{right:var(--rim);bottom:calc(var(--base) + var(--diameter) + 18px);height:44px;min-width:var(--diameter);padding:0 8px}
 .touch-play #meters{left:max(12px,env(safe-area-inset-left));bottom:var(--base);pointer-events:none}
 .touch-play header{padding-left:max(10px,env(safe-area-inset-left));padding-right:var(--rim);top:env(safe-area-inset-top);height:60px}
